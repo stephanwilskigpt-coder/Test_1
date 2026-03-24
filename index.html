@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evolution – Begriffe zuordnen</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap');
+
+  :root {
+    --bg: #f0f7ee;
+    --card-bg: #ffffff;
+    --accent: #2d6a4f;
+    --accent2: #52b788;
+    --warn: #e07a5f;
+    --success: #40916c;
+    --text: #1b4332;
+    --light: #d8f3dc;
+    --shadow: 0 4px 18px rgba(0,0,0,0.09);
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    text-align: center;
+    font-size: 2rem;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #555;
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+  }
+
+  /* Begriff-Pool */
+  #term-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+    min-height: 70px;
+  }
+
+  .term {
+    background: var(--accent);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    touch-action: none;
+  }
+  .term:hover { transform: scale(1.06); box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+  .term.dragging { opacity: 0.4; transform: scale(0.95); }
+  .term.correct { background: var(--success); pointer-events: none; }
+  .term.wrong { background: var(--warn); animation: shake 0.4s; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Bild-Karten Grid */
+  #cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s;
+  }
+  .card:hover { transform: translateY(-3px); }
+
+  .card-image {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    background: var(--light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    flex-shrink: 0;
+  }
+
+  .card-label {
+    padding: 10px 12px 6px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: var(--accent);
+  }
+
+  .drop-zone {
+    margin: 0 12px 12px;
+    border: 2.5px dashed var(--accent2);
+    border-radius: 8px;
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 7px;
+    background: var(--bg);
+    transition: background 0.2s, border-color 0.2s;
+    position: relative;
+  }
+  .drop-zone.over {
+    background: #c7f9cc;
+    border-color: var(--accent);
+  }
+  .drop-zone.correct-zone {
+    border-color: var(--success);
+    background: #d8f3dc;
+  }
+  .drop-zone.wrong-zone {
+    border-color: var(--warn);
+    background: #ffe0d9;
+  }
+  .drop-zone .placeholder {
+    color: #aaa;
+    font-size: 0.8rem;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .btn {
+    padding: 12px 30px;
+    border: none;
+    border-radius: 50px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+  }
+  .btn:hover { transform: scale(1.05); }
+  .btn-check { background: var(--accent); color: white; }
+  .btn-reset { background: #e9ecef; color: #555; }
+
+  /* Ergebnis */
+  #result {
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 800;
+    padding: 14px;
+    border-radius: var(--radius);
+    display: none;
+    margin-bottom: 16px;
+  }
+  #result.success { background: #d8f3dc; color: var(--success); }
+  #result.partial { background: #fff3bf; color: #7c5a00; }
+
+  /* Score badges */
+  .score-badge {
+    display: inline-block;
+    background: var(--accent);
+    color: white;
+    padding: 2px 10px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🌿 Evolution</h1>
+<p class="subtitle">Ziehe die Begriffe auf die richtige Karte! Wenn du fertig bist, klicke auf <strong>Überprüfen</strong>.</p>
+
+<div id="term-pool"></div>
+
+<div id="cards-grid"></div>
+
+<div id="result"></div>
+
+<div class="btn-row">
+  <button class="btn btn-check" onclick="checkAll()">✅ Überprüfen</button>
+  <button class="btn btn-reset" onclick="resetAll()">🔄 Neu starten</button>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+//  DATEN – hier kannst du Karten & Begriffe anpassen
+// ──────────────────────────────────────────────
+const cards = [
+  {
+    id: 'mutation',
+    emoji: '🧬',
+    title: 'Mutation',
+    hint: 'Veränderung im Erbgut',
+    terms: ['Erbgutveränderung', 'Zufällig', 'Punktmutation']
+  },
+  {
+    id: 'selection',
+    emoji: '🦁',
+    title: 'Natürliche Selektion',
+    hint: 'Überleben der Angepasstesten',
+    terms: ['Anpassungsvorteil', 'Überleben', 'Darwin']
+  },
+  {
+    id: 'adaptation',
+    emoji: '🦎',
+    title: 'Anpassung',
+    hint: 'Merkmal hilft beim Überleben',
+    terms: ['Tarnung', 'Mimikry', 'Schutzfärbung']
+  },
+  {
+    id: 'speciation',
+    emoji: '🌳',
+    title: 'Artbildung',
+    hint: 'Entstehung neuer Arten',
+    terms: ['Isolation', 'Reproduktionsbarriere', 'Artenvielfalt']
+  },
+  {
+    id: 'variation',
+    emoji: '🌸',
+    title: 'Variation',
+    hint: 'Unterschiede innerhalb einer Art',
+    terms: ['Merkmalsunterschiede', 'Genmischung', 'Phänotyp']
+  },
+  {
+    id: 'fossil',
+    emoji: '🪨',
+    title: 'Fossil',
+    hint: 'Überreste aus früherer Zeit',
+    terms: ['Versteinerung', 'Paläontologie', 'Erdgeschichte']
+  }
+];
+
+// ──────────────────────────────────────────────
+//  Alle Begriffe flach + gemischt
+// ──────────────────────────────────────────────
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+let allTerms = [];
+cards.forEach(c => c.terms.forEach(t => allTerms.push({ text: t, belongsTo: c.id })));
+allTerms = shuffle(allTerms);
+
+// ──────────────────────────────────────────────
+//  DOM aufbauen
+// ──────────────────────────────────────────────
+const pool = document.getElementById('term-pool');
+const grid = document.getElementById('cards-grid');
+
+function buildUI() {
+  pool.innerHTML = '';
+  grid.innerHTML = '';
+  document.getElementById('result').style.display = 'none';
+
+  // Begriffe in Pool
+  allTerms = shuffle(allTerms);
+  allTerms.forEach(term => {
+    const el = document.createElement('div');
+    el.className = 'term';
+    el.textContent = term.text;
+    el.dataset.term = term.text;
+    el.dataset.belongs = term.belongsTo;
+    addDragListeners(el);
+    addTouchListeners(el);
+    pool.appendChild(el);
+  });
+
+  // Karten
+  cards.forEach(card => {
+    const cardEl = document.createElement('div');
+    cardEl.className = 'card';
+    cardEl.innerHTML = `
+      <div class="card-image" style="font-size:5rem">${card.emoji}</div>
+      <div class="card-label">${card.title} <span style="font-weight:400;color:#777;font-size:0.78rem">– ${card.hint}</span></div>
+      <div class="drop-zone" id="zone-${card.id}" data-card="${card.id}">
+        <span class="placeholder">Begriffe hier ablegen</span>
+      </div>
+    `;
+    grid.appendChild(cardEl);
+    const zone = cardEl.querySelector('.drop-zone');
+    addDropZoneListeners(zone);
+  });
+}
+
+// ──────────────────────────────────────────────
+//  Drag & Drop (Desktop)
+// ──────────────────────────────────────────────
+let draggedEl = null;
+
+function addDragListeners(el) {
+  el.setAttribute('draggable', true);
+  el.addEventListener('dragstart', e => {
+    draggedEl = el;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+    draggedEl = null;
+  });
+}
+
+function addDropZoneListeners(zone) {
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('over');
+    if (draggedEl) dropIntoZone(draggedEl, zone);
+  });
+}
+
+pool.addEventListener('dragover', e => e.preventDefault());
+pool.addEventListener('drop', e => {
+  e.preventDefault();
+  if (draggedEl) returnToPool(draggedEl);
+});
+
+function dropIntoZone(termEl, zone) {
+  const placeholder = zone.querySelector('.placeholder');
+  if (placeholder) placeholder.style.display = 'none';
+  zone.appendChild(termEl);
+  termEl.classList.remove('correct', 'wrong');
+  document.getElementById('result').style.display = 'none';
+  clearZoneHighlight(zone);
+}
+
+function returnToPool(termEl) {
+  termEl.classList.remove('correct', 'wrong');
+  pool.appendChild(termEl);
+  document.getElementById('result').style.display = 'none';
+  // Placeholder zurück wenn Zone leer
+  document.querySelectorAll('.drop-zone').forEach(z => {
+    const ph = z.querySelector('.placeholder');
+    if (ph && z.querySelectorAll('.term').length === 0) ph.style.display = '';
+    clearZoneHighlight(z);
+  });
+}
+
+function clearZoneHighlight(zone) {
+  zone.classList.remove('correct-zone', 'wrong-zone');
+}
+
+// ──────────────────────────────────────────────
+//  Touch-Drag (iPad)
+// ──────────────────────────────────────────────
+let touchClone = null;
+let touchOrigin = null;
+
+function addTouchListeners(el) {
+  el.addEventListener('touchstart', onTouchStart, { passive: false });
+  el.addEventListener('touchmove', onTouchMove, { passive: false });
+  el.addEventListener('touchend', onTouchEnd, { passive: false });
+}
+
+function onTouchStart(e) {
+  if (e.touches.length !== 1) return;
+  const touch = e.touches[0];
+  draggedEl = e.currentTarget;
+  touchOrigin = draggedEl.parentElement;
+  draggedEl.classList.add('dragging');
+
+  touchClone = draggedEl.cloneNode(true);
+  touchClone.style.cssText = `
+    position:fixed; pointer-events:none; z-index:9999;
+    opacity:0.85; transform:scale(1.08);
+    font-family:'Nunito',sans-serif;
+    background:var(--accent); color:white;
+    padding:8px 16px; border-radius:50px; font-weight:700; font-size:0.9rem;
+  `;
+  moveTouchClone(touch);
+  document.body.appendChild(touchClone);
+  e.preventDefault();
+}
+
+function moveTouchClone(touch) {
+  if (!touchClone) return;
+  touchClone.style.left = (touch.clientX - 50) + 'px';
+  touchClone.style.top = (touch.clientY - 22) + 'px';
+}
+
+function onTouchMove(e) {
+  if (!draggedEl) return;
+  moveTouchClone(e.touches[0]);
+  e.preventDefault();
+}
+
+function onTouchEnd(e) {
+  if (!draggedEl) return;
+  const touch = e.changedTouches[0];
+  if (touchClone) { touchClone.remove(); touchClone = null; }
+  draggedEl.classList.remove('dragging');
+
+  const el = document.elementFromPoint(touch.clientX, touch.clientY);
+  const zone = el ? el.closest('.drop-zone') : null;
+
+  if (zone) {
+    dropIntoZone(draggedEl, zone);
+  } else if (el && el.closest('#term-pool')) {
+    returnToPool(draggedEl);
+  } else {
+    // Zurück zum Ursprung
+    touchOrigin.appendChild(draggedEl);
+  }
+  draggedEl = null;
+  touchOrigin = null;
+}
+
+// ──────────────────────────────────────────────
+//  Überprüfen
+// ──────────────────────────────────────────────
+function checkAll() {
+  let correct = 0, total = 0;
+  document.querySelectorAll('.drop-zone').forEach(zone => {
+    const cardId = zone.dataset.card;
+    const terms = zone.querySelectorAll('.term');
+    let zoneOk = true;
+    terms.forEach(t => {
+      total++;
+      if (t.dataset.belongs === cardId) {
+        t.classList.add('correct');
+        t.classList.remove('wrong');
+        correct++;
+      } else {
+        t.classList.add('wrong');
+        t.classList.remove('correct');
+        zoneOk = false;
+      }
+    });
+    if (terms.length === 0) { clearZoneHighlight(zone); return; }
+    zone.classList.remove('correct-zone', 'wrong-zone');
+    zone.classList.add(zoneOk ? 'correct-zone' : 'wrong-zone');
+  });
+
+  // Auch im Pool liegende Begriffe als "noch nicht zugeordnet" zählen
+  const inPool = pool.querySelectorAll('.term').length;
+
+  const result = document.getElementById('result');
+  result.style.display = 'block';
+  if (correct === allTerms.length && inPool === 0) {
+    result.className = 'result success';
+    result.innerHTML = '🎉 Super! Alle Begriffe richtig zugeordnet!';
+  } else {
+    result.className = 'result partial';
+    result.innerHTML = `${correct} von ${allTerms.length} Begriffen korrekt zugeordnet. Schau noch einmal hin! 🔍`;
+  }
+}
+
+// ──────────────────────────────────────────────
+//  Neu starten
+// ──────────────────────────────────────────────
+function resetAll() {
+  buildUI();
+}
+
+// Start
+buildUI();
+</script>
+</body>
+</html>
